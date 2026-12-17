@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>I'm sorry, Habiba — 3D Digital Lilies</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #050507;
+      color: #f8edf2;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #050507;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      outline: none;
+    }
+
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    #message-overlay {
+      position: fixed;
+      top: clamp(54px, 7vh, 80px);
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: min(92vw, 640px);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #message-overlay.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .apology-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.1rem, 6vw, 3.5rem);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.06;
+      color: #fff5f9;
+      text-shadow:
+        0 0 18px rgba(255, 168, 206, 0.55),
+        0 0 42px rgba(224, 92, 152, 0.28);
+    }
+
+    .apology-subtitle {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(10.5px, 2.4vw, 12.5px);
+      line-height: 1.55;
+      color: rgba(248, 214, 228, 0.84);
+      margin-top: 8px;
+      letter-spacing: 0.015em;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+      padding: 0 8px;
+    }
+
+    .control-pill {
+      pointer-events: auto;
+      background: rgba(14, 10, 16, 0.78);
+      border: 1px solid rgba(255, 198, 224, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .ctrl-btn {
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ctrl-btn:hover {
+      background-color: rgba(255, 174, 212, 0.18);
+      color: #ffdbe9;
+    }
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+
+    #gesture-hint {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: rgba(255, 222, 236, 0.72);
+      background: rgba(14, 10, 16, 0.58);
+      border: 1px solid rgba(255, 198, 224, 0.16);
+      padding: 7px 14px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: opacity 0.8s ease;
+    }
+
+    #gesture-hint.hidden-hint {
+      opacity: 0;
+    }
+
+    #secret-card {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom, 22px));
+      left: 50%;
+      transform: translateX(-50%) translateY(16px) scale(0.94);
+      width: min(88vw, 360px);
+      padding: 16px 20px 14px;
+      border-radius: 20px;
+      background: rgba(18, 11, 16, 0.84);
+      border: 1px solid rgba(235, 198, 118, 0.42);
+      box-shadow:
+        0 14px 38px rgba(0, 0, 0, 0.65),
+        0 0 24px rgba(255, 158, 200, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      text-align: center;
+      direction: rtl;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 30;
+      cursor: pointer;
+      transition:
+        opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #secret-card.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .secret-text {
+      font-family: 'Aref Ruqaa', 'Amiri', Georgia, serif;
+      font-size: clamp(1.32rem, 4.8vw, 1.62rem);
+      font-weight: 700;
+      line-height: 1.5;
+      color: #fff6e6;
+      text-shadow: 0 0 14px rgba(243, 212, 124, 0.38);
+    }
+
+    .secret-meta {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      direction: ltr;
+    }
+
+    .secret-counter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: rgba(243, 212, 124, 0.88);
+      letter-spacing: 0.05em;
+    }
+
+    .secret-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .secret-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 224, 236, 0.22);
+      transition: background-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .secret-dot.found {
+      background: #f3d47c;
+      transform: scale(1.18);
+      box-shadow: 0 0 8px rgba(243, 212, 124, 0.75);
+    }
+
+    #tap-hint {
+      position: fixed;
+      bottom: max(58px, calc(env(safe-area-inset-bottom, 18px) + 40px));
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Amiri', 'Aref Ruqaa', serif;
+      font-size: 14px;
+      direction: rtl;
+      color: rgba(255, 236, 198, 0.92);
+      background: rgba(18, 11, 16, 0.68);
+      border: 1px solid rgba(235, 198, 118, 0.32);
+      padding: 5px 15px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #tap-hint.visible {
+      opacity: 1;
+    }
+
+    .signature-tag {
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    #error-banner {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 50;
+      width: min(90vw, 420px);
+      padding: 18px 22px;
+      border-radius: 16px;
+      background: rgba(24, 12, 18, 0.92);
+      border: 1px solid rgba(255, 168, 206, 0.35);
+      color: #ffe3ef;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.5;
+      backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="scene"></canvas>
+  </div>
+
+  <!-- Non-blocking HUD Layer -->
+  <div id="hud-layer">
+    <!-- Top-left badge -->
+    <div class="fixed top-4 left-4 sm:top-5 sm:left-6">
+      <div class="signature-tag text-[10.5px] sm:text-xs text-pink-200/80">
+        for habiba · never wilt
+      </div>
+      <div id="stage-label" class="signature-tag text-[9.5px] text-neutral-400 mt-0.5">
+        interactive 3d bouquet
+      </div>
+    </div>
+
+    <!-- Romantic apology message -->
+    <div id="message-overlay">
+      <h1 class="apology-title">I&rsquo;m sorry, Habiba</h1>
+      <p class="apology-subtitle">You mean the world to me &mdash; Digital flowers that never wilt, just for you.</p>
+    </div>
+
+    <!-- Minimal floating dark-pill controls -->
+    <div class="fixed top-4 right-4 sm:top-5 sm:right-6 flex items-center gap-1.5">
+      <div class="control-pill rounded-full px-1.5 py-1.5 flex items-center gap-1 shadow-xl">
+        <button id="btn-play" class="ctrl-btn rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-medium text-pink-100/90 flex items-center gap-1.5 cursor-pointer" title="Play / Pause">
+          <svg id="icon-pause" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <svg id="icon-play" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"></path>
+          </svg>
+          <span id="label-play">Pause</span>
+        </button>
+
+        <button id="btn-replay" class="ctrl-btn rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-medium text-pink-100/90 flex items-center gap-1.5 cursor-pointer" title="Replay Animation">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Replay</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Subtle gesture hint -->
+    <div id="gesture-hint">Drag to rotate 360&deg; &bull; Pinch to zoom</div>
+
+    <!-- Subtle Arabic tap hint (appears after intro) -->
+    <div id="tap-hint">المسي أي وردة ✨</div>
+
+    <!-- Floating Glassmorphism Secret Note Card -->
+    <div id="secret-card" role="dialog" aria-live="polite">
+      <div id="secret-text" class="secret-text"></div>
+      <div class="secret-meta">
+        <div id="secret-dots" class="secret-dots"></div>
+        <div id="secret-counter" class="secret-counter">0 / 7</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle fallback banner if WebGL fails -->
+  <div id="error-banner">
+    <div style="font-weight:600;margin-bottom:6px;color:#fff5f9;">WebGL unavailable</div>
+    <div id="error-detail" style="opacity:0.85;">Please enable hardware acceleration or open in a modern browser to view the 3D bouquet for Habiba.</div>
+  </div>
+
+  <!-- Matching reliable CDN versions: three@0.128.0 + OrbitControls -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const errorBanner = document.getElementById('error-banner');
+      const errorDetail = document.getElementById('error-detail');
+
+      function showFallbackError(msg) {
+        if (errorDetail && msg) errorDetail.textContent = msg;
+        if (errorBanner) errorBanner.style.display = 'block';
+      }
+
+      if (typeof THREE === 'undefined' || !THREE.OrbitControls) {
+        showFallbackError('Could not load 3D graphics library. Please check your internet connection and refresh.');
+        return;
+      }
+
+      try {
+        // ============================================================
+        // 1. Renderer, Scene, Camera & Mobile-First OrbitControls
+        // ============================================================
+        const canvas = document.getElementById('scene');
+
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#050507');
+        scene.fog = new THREE.FogExp2('#050507', 0.042);
+
+        const camera = new THREE.PerspectiveCamera(
+          42,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          80
+        );
+
+        // Intro camera: starts close on the satin ribbon bow, Arabic gold-foil calligraphy & gift tag
+        const INTRO_START_POS = new THREE.Vector3(0.0, -1.25, 4.15);
+        const INTRO_START_TARGET = new THREE.Vector3(0.0, -1.08, 0.42);
+
+        const INTRO_MID_POS = new THREE.Vector3(0.0, 1.35, 6.5);
+        const INTRO_MID_TARGET = new THREE.Vector3(0.0, 0.85, 0.0);
+
+        const INTRO_END_POS = new THREE.Vector3(0.0, 3.4, 11.4);
+        const INTRO_END_TARGET = new THREE.Vector3(0.0, 1.12, 0.0);
+
+        camera.position.copy(INTRO_START_POS);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableRotate = true;
+        controls.enableZoom = true;
+        controls.enablePan = false;
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 3.2;
+        controls.maxDistance = 18.0;
+        controls.maxPolarAngle = Math.PI * 0.85;
+        controls.touches = {
+          ONE: THREE.TOUCH.ROTATE,
+          TWO: THREE.TOUCH.DOLLY_ROTATE
+        };
+        controls.target.copy(INTRO_START_TARGET);
+        controls.update();
+
+        // ============================================================
+        // 2. Animation State & Instant User Takeover
+        // ============================================================
+        let isPlaying = true;
+        let userHasInteracted = false;
+        let introCancelled = false;
+        let timeline = 0;
+        let ambientTime = 0;
+        let lastTime = performance.now();
+
+        const INTRO_DURATION = 4.6;
+        const BLOOM_START = 3.1;
+        const LILY_STAGGER = 0.52;
+        const LILY_OPEN_DURATION = 1.65;
+
+        const msgOverlay = document.getElementById('message-overlay');
+        const gestureHint = document.getElementById('gesture-hint');
+        const tapHint = document.getElementById('tap-hint');
+        const secretCard = document.getElementById('secret-card');
+        const secretText = document.getElementById('secret-text');
+        const secretDots = document.getElementById('secret-dots');
+        const secretCounter = document.getElementById('secret-counter');
+
+        // 7 romantic Arabic secrets (one per lily)
+        const LILY_SECRETS = [
+          'بحب ابتسامتك ✨',
+          'بحب ضحكتك 🤍',
+          'بحب عيونك 🌙',
+          'بحب الشامات اللي بخدودك 🌹',
+          'ما بحب تزعلي مني 💗',
+          'آسف إذا أنا شي يوم زعلتك 🕊️',
+          'وأنتِ أحلى شي بحياتي يا حبيبة 💫'
+        ];
+        const discoveredSecrets = new Set();
+        let hasTappedAnyLily = false;
+        let butterflyTargetLilyIdx = null;
+        let butterflyTargetTimer = 0;
+
+        if (secretDots) {
+          secretDots.innerHTML = '';
+          LILY_SECRETS.forEach(() => {
+            const dot = document.createElement('span');
+            dot.className = 'secret-dot';
+            secretDots.appendChild(dot);
+          });
+        }
+
+        function showSecretForLily(idx) {
+          if (idx < 0 || idx >= LILY_SECRETS.length) return;
+          discoveredSecrets.add(idx);
+          hasTappedAnyLily = true;
+          if (tapHint) tapHint.classList.remove('visible');
+
+          if (secretText) secretText.textContent = LILY_SECRETS[idx];
+          if (secretCounter) secretCounter.textContent = `${discoveredSecrets.size} / ${LILY_SECRETS.length}`;
+          if (secretDots) {
+            const dots = secretDots.children;
+            for (let i = 0; i < dots.length; i++) {
+              dots[i].classList.toggle('found', discoveredSecrets.has(i));
+            }
+          }
+          if (secretCard) secretCard.classList.add('visible');
+
+          // Trigger glow & pulse on the tapped lily
+          const item = lilyAnimators[idx];
+          if (item) {
+            item.pulseAge = 0;
+            item.isPulsing = true;
+            const worldPos = new THREE.Vector3();
+            item.lily.getWorldPosition(worldPos);
+            spawnSparkleBurst(worldPos);
+          }
+
+          // Direct the blue butterfly to hover near the tapped lily
+          butterflyTargetLilyIdx = idx;
+          butterflyTargetTimer = 6.5;
+        }
+
+        function hideSecretCard() {
+          if (secretCard) secretCard.classList.remove('visible');
+        }
+
+        if (secretCard) {
+          secretCard.addEventListener('click', (e) => {
+            e.stopPropagation();
+            hideSecretCard();
+          });
+        }
+
+        function cancelIntroForUser() {
+          if (!introCancelled) introCancelled = true;
+          if (!userHasInteracted) {
+            userHasInteracted = true;
+            if (gestureHint) gestureHint.classList.add('hidden-hint');
+          }
+        }
+
+        controls.addEventListener('start', cancelIntroForUser);
+        canvas.addEventListener('pointerdown', cancelIntroForUser, { passive: true });
+        canvas.addEventListener('touchstart', cancelIntroForUser, { passive: true });
+
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+        const easeInOutQuint = (t) =>
+          t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+        const easeOutBackSoft = (t) => {
+          const c1 = 1.25;
+          const c3 = c1 + 1;
+          return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+        };
+
+        // ============================================================
+        // 3. Soft Studio Lighting
+        // ============================================================
+        scene.add(new THREE.HemisphereLight('#ffe8f2', '#261822', 0.92));
+        scene.add(new THREE.AmbientLight('#ffdce8', 0.36));
+
+        const keyLight = new THREE.DirectionalLight('#fff2e6', 1.48);
+        keyLight.position.set(5.5, 9.5, 7.0);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(1024, 1024);
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 28;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight('#8ec5ff', 0.85);
+        rimLight.position.set(-6.5, 5.5, -6.0);
+        scene.add(rimLight);
+
+        const magentaBounce = new THREE.PointLight('#ff5fa2', 0.95, 16);
+        magentaBounce.position.set(0.0, 2.8, 2.5);
+        scene.add(magentaBounce);
+
+        // ============================================================
+        // 4. Procedural Canvas Textures (Lily Petals & Pleated Paper)
+        // ============================================================
+        function createLilyPetalTexture() {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 512;
+          const ctx = c.getContext('2d');
+
+          const g = ctx.createLinearGradient(0, 512, 0, 0);
+          g.addColorStop(0.0, '#6a0d36');
+          g.addColorStop(0.18, '#b82564');
+          g.addColorStop(0.42, '#ea6c9f');
+          g.addColorStop(0.72, '#f9d2e2');
+          g.addColorStop(0.92, '#fff8fb');
+          g.addColorStop(1.0, '#ffffff');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 512);
+
+          const mid = ctx.createLinearGradient(170, 0, 342, 0);
+          mid.addColorStop(0.0, 'rgba(180, 30, 92, 0)');
+          mid.addColorStop(0.4, 'rgba(218, 52, 118, 0.55)');
+          mid.addColorStop(0.5, 'rgba(255, 224, 236, 0.72)');
+          mid.addColorStop(0.6, 'rgba(218, 52, 118, 0.55)');
+          mid.addColorStop(1.0, 'rgba(180, 30, 92, 0)');
+          ctx.fillStyle = mid;
+          ctx.fillRect(150, 80, 212, 432);
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.lineWidth = 2;
+          for (let i = -8; i <= 8; i++) {
+            ctx.beginPath();
+            ctx.moveTo(256 + i * 16, 512);
+            ctx.quadraticCurveTo(256 + i * 30, 256, 256 + i * 18, 0);
+            ctx.stroke();
+          }
+
+          let seed = 4219;
+          const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+          };
+          for (let i = 0; i < 85; i++) {
+            const y = 210 + rand() * 270;
+            const spread = (1 - (y - 210) / 340) * 145 + 32;
+            const x = 256 + (rand() - 0.5) * 2 * spread;
+            const r = 2.0 + rand() * 4.2;
+            ctx.fillStyle = `rgba(98, 12, 48, ${0.45 + rand() * 0.45})`;
+            ctx.beginPath();
+            ctx.ellipse(x, y, r * 0.72, r * 1.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = 4;
+          return tex;
+        }
+
+        function createWrappingPaperTexture() {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 512;
+          const ctx = c.getContext('2d');
+
+          ctx.fillStyle = '#b48294';
+          ctx.fillRect(0, 0, 512, 512);
+
+          for (let x = 0; x < 512; x += 2) {
+            const wave = Math.sin((x / 512) * Math.PI * 2 * 14);
+            const alpha = (wave * 0.5 + 0.5) * 0.16;
+            ctx.fillStyle = `rgba(255, 224, 236, ${alpha.toFixed(3)})`;
+            ctx.fillRect(x, 0, 2, 512);
+          }
+          for (let i = 0; i < 1200; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,240,245,0.06)' : 'rgba(72,38,52,0.08)';
+            ctx.fillRect(x, y, 2, 10 + Math.random() * 14);
+          }
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        const petalTexture = createLilyPetalTexture();
+        const paperTexture = createWrappingPaperTexture();
+
+        // ============================================================
+        // 5. Custom Curved 3D Lily Petal Geometry
+        // ============================================================
+        function createCurvedPetalGeometry(length = 1.65, width = 0.62) {
+          const segU = 14;
+          const segV = 22;
+          const geo = new THREE.PlaneGeometry(width, length, segU, segV);
+          geo.translate(0, length * 0.5, 0);
+
+          const pos = geo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            const v = y / length;
+            const u = x / (width * 0.5);
+
+            const taper = Math.sin(Math.pow(v, 0.72) * Math.PI);
+            const newX = x * (0.14 + 0.96 * taper);
+
+            const archZ = -Math.pow(v, 1.9) * length * 0.44 + Math.sin(v * Math.PI) * 0.22;
+            const cupZ = (u * u) * 0.085 * taper;
+            const ruffleZ = Math.sin(v * Math.PI * 5.0) * 0.018 * Math.abs(u) * taper;
+
+            pos.setXYZ(i, newX, y, archZ + cupZ + ruffleZ);
+          }
+          geo.computeVertexNormals();
+          return geo;
+        }
+
+        const petalGeoOuter = createCurvedPetalGeometry(1.62, 0.64);
+        const petalGeoInner = createCurvedPetalGeometry(1.48, 0.56);
+
+        const stemMat = new THREE.MeshStandardMaterial({
+          color: '#2e5d30',
+          roughness: 0.62,
+          metalness: 0.05
+        });
+
+        const filamentMat = new THREE.MeshStandardMaterial({
+          color: '#f5efe6',
+          roughness: 0.5
+        });
+
+        // ============================================================
+        // 6. Bouquet Root Group + 7 Rich 3D Lilies
+        // ============================================================
+        const bouquetGroup = new THREE.Group();
+        scene.add(bouquetGroup);
+
+        const lilyAnimators = [];
+        const lilyHitMeshes = [];
+
+        function buildLily(scale = 1.0, lilyIdx = 0) {
+          const lily = new THREE.Group();
+          lily.scale.setScalar(scale);
+
+          // Per-lily material clones so tapping glows only the selected lily
+          const lilyPetalMat = new THREE.MeshStandardMaterial({
+            map: petalTexture,
+            roughness: 0.42,
+            metalness: 0.04,
+            emissive: '#ff6ba8',
+            emissiveIntensity: 0.0,
+            side: THREE.DoubleSide
+          });
+          const lilyAntherMat = new THREE.MeshStandardMaterial({
+            color: '#d97724',
+            emissive: '#ff9d2e',
+            emissiveIntensity: 0.55,
+            roughness: 0.45
+          });
+
+          const coreGeo = new THREE.ConeGeometry(0.14, 0.36, 10);
+          coreGeo.rotateX(Math.PI);
+          coreGeo.translate(0, 0.06, 0);
+          const coreMesh = new THREE.Mesh(coreGeo, stemMat);
+          coreMesh.userData.lilyIdx = lilyIdx;
+          lily.add(coreMesh);
+          lilyHitMeshes.push(coreMesh);
+
+          const petalPivots = [];
+          for (let i = 0; i < 6; i++) {
+            const isOuter = i % 2 === 0;
+            const pivot = new THREE.Group();
+            pivot.rotation.y = (i / 6) * Math.PI * 2;
+
+            const mesh = new THREE.Mesh(isOuter ? petalGeoOuter : petalGeoInner, lilyPetalMat);
+            const openAngle = isOuter ? 1.18 : 1.02;
+            mesh.rotation.x = 0.24;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData.lilyIdx = lilyIdx;
+            lilyHitMeshes.push(mesh);
+
+            pivot.add(mesh);
+            lily.add(pivot);
+            petalPivots.push({ mesh, closedX: 0.24, openX: openAngle });
+          }
+
+          for (let s = 0; s < 6; s++) {
+            const sa = (s / 6) * Math.PI * 2 + 0.28;
+            const curve = new THREE.QuadraticBezierCurve3(
+              new THREE.Vector3(0, 0.08, 0),
+              new THREE.Vector3(Math.cos(sa) * 0.22, 0.52, Math.sin(sa) * 0.22),
+              new THREE.Vector3(Math.cos(sa) * 0.38, 0.88 + (s % 2) * 0.1, Math.sin(sa) * 0.38)
+            );
+            const fil = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.014, 6, false), filamentMat);
+            lily.add(fil);
+
+            // Capsule-like anther built from CylinderGeometry + 2 spheres for Three r128 compatibility
+            const antherGroup = new THREE.Group();
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.11, 8), lilyAntherMat);
+            const cap1 = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), lilyAntherMat);
+            cap1.position.y = 0.055;
+            const cap2 = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), lilyAntherMat);
+            cap2.position.y = -0.055;
+            antherGroup.add(cyl, cap1, cap2);
+
+            antherGroup.position.copy(curve.getPoint(1));
+            antherGroup.rotation.z = Math.PI * 0.42;
+            antherGroup.rotation.y = sa;
+            lily.add(antherGroup);
+          }
+
+          return { lily, petalPivots, lilyPetalMat, lilyAntherMat };
+        }
+
+        const LILY_SPECS = [
+          { pos: [0.0, 2.38, 0.15],    rot: [0.05, 0.2, 0.0],     scale: 1.08, idx: 0 },
+          { pos: [-1.18, 1.98, 0.72],  rot: [0.42, -0.55, 0.38],  scale: 0.96, idx: 1 },
+          { pos: [1.18, 2.02, 0.68],   rot: [0.38, 0.52, -0.4],   scale: 0.98, idx: 2 },
+          { pos: [-1.32, 1.88, -0.62], rot: [-0.32, -0.95, 0.48], scale: 0.92, idx: 3 },
+          { pos: [1.30, 1.92, -0.58],  rot: [-0.3, 0.92, -0.46],  scale: 0.94, idx: 4 },
+          { pos: [0.06, 1.62, 1.24],   rot: [0.68, 0.1, -0.05],   scale: 0.95, idx: 5 },
+          { pos: [-0.08, 1.84, -1.24], rot: [-0.62, 0.2, 0.06],   scale: 0.90, idx: 6 }
+        ];
+
+        LILY_SPECS.forEach((spec) => {
+          const { lily, petalPivots, lilyPetalMat, lilyAntherMat } = buildLily(spec.scale, spec.idx);
+          lily.position.set(...spec.pos);
+          lily.rotation.set(...spec.rot);
+          bouquetGroup.add(lily);
+
+          const stemCurve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(spec.pos[0], spec.pos[1] - 0.05, spec.pos[2]),
+            new THREE.Vector3(spec.pos[0] * 0.45, 0.2, spec.pos[2] * 0.45),
+            new THREE.Vector3(spec.pos[0] * 0.1, -1.8, spec.pos[2] * 0.1)
+          );
+          bouquetGroup.add(new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 12, 0.042, 7, false), stemMat));
+
+          lilyAnimators.push({
+            lily,
+            petalPivots,
+            lilyPetalMat,
+            lilyAntherMat,
+            baseScale: spec.scale,
+            isPulsing: false,
+            pulseAge: 0,
+            startTime: BLOOM_START + spec.idx * LILY_STAGGER,
+            baseRotX: spec.rot[0],
+            baseRotZ: spec.rot[2],
+            idx: spec.idx,
+            burstFired: false,
+            worldPos: new THREE.Vector3(...spec.pos)
+          });
+        });
+
+        // ============================================================
+        // 7. Rich 3D Greenery & Floral Fillers
+        // ============================================================
+        const leafMat = new THREE.MeshStandardMaterial({
+          color: '#255228',
+          roughness: 0.55,
+          metalness: 0.05,
+          side: THREE.DoubleSide
+        });
+        const leafGeo = createCurvedPetalGeometry(1.9, 0.46);
+
+        for (let i = 0; i < 14; i++) {
+          const angle = (i / 14) * Math.PI * 2 + 0.15;
+          const radius = 1.35 + (i % 3) * 0.22;
+          const leaf = new THREE.Mesh(leafGeo, leafMat);
+          leaf.position.set(Math.cos(angle) * radius * 0.7, 0.95 + (i % 2) * 0.22, Math.sin(angle) * radius * 0.7);
+          leaf.rotation.y = -angle + Math.PI * 0.5;
+          leaf.rotation.x = 0.75 + (i % 3) * 0.16;
+          bouquetGroup.add(leaf);
+        }
+
+        // Silvery-sage Eucalyptus stems with paired rounded leaves
+        const eucMat = new THREE.MeshStandardMaterial({
+          color: '#6b8c7d',
+          roughness: 0.58,
+          side: THREE.DoubleSide
+        });
+        const eucLeafGeo = new THREE.CircleGeometry(0.22, 12);
+        eucLeafGeo.scale(0.88, 1.15, 1);
+
+        for (let e = 0; e < 7; e++) {
+          const ea = (e / 7) * Math.PI * 2 + 0.4;
+          const eucGroup = new THREE.Group();
+          eucGroup.position.set(Math.cos(ea) * 0.9, 1.05, Math.sin(ea) * 0.9);
+          eucGroup.rotation.y = -ea;
+          eucGroup.rotation.z = -0.35 - (e % 2) * 0.15;
+
+          const twigCurve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0.18, 0.9, 0.08),
+            new THREE.Vector3(0.32, 1.75, 0.14)
+          );
+          eucGroup.add(new THREE.Mesh(new THREE.TubeGeometry(twigCurve, 10, 0.018, 6, false), eucMat));
+
+          for (let k = 1; k <= 5; k++) {
+            const pt = twigCurve.getPoint(k / 5.5);
+            const scale = 1.0 - k * 0.11;
+            const leftL = new THREE.Mesh(eucLeafGeo, eucMat);
+            leftL.position.set(pt.x - 0.12, pt.y, pt.z);
+            leftL.rotation.set(0.3, 0.4, 0.55);
+            leftL.scale.setScalar(scale);
+
+            const rightL = new THREE.Mesh(eucLeafGeo, eucMat);
+            rightL.position.set(pt.x + 0.12, pt.y + 0.05, pt.z);
+            rightL.rotation.set(-0.3, -0.4, -0.55);
+            rightL.scale.setScalar(scale);
+
+            eucGroup.add(leftL, rightL);
+          }
+          bouquetGroup.add(eucGroup);
+        }
+
+        // Delicate Baby's Breath (Gypsophila) sprigs with glowing white/blush florets
+        const babyFloretGeo = new THREE.SphereGeometry(0.048, 7, 7);
+        const babyFloretMat = new THREE.MeshStandardMaterial({
+          color: '#fff6f9',
+          emissive: '#ffd9e8',
+          emissiveIntensity: 0.45,
+          roughness: 0.4
+        });
+        const babyStemMat = new THREE.MeshStandardMaterial({ color: '#4c754d', roughness: 0.65 });
+
+        for (let b = 0; b < 10; b++) {
+          const ba = (b / 10) * Math.PI * 2 + 0.25;
+          const spr = new THREE.Group();
+          spr.position.set(Math.cos(ba) * 1.15, 1.35 + (b % 3) * 0.18, Math.sin(ba) * 1.15);
+          spr.rotation.set(Math.sin(ba) * 0.45, ba, Math.cos(ba) * 0.45);
+
+          const mainTwig = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.014, 1.0, 5), babyStemMat);
+          mainTwig.position.y = 0.5;
+          spr.add(mainTwig);
+
+          for (let f = 0; f < 9; f++) {
+            const fl = new THREE.Mesh(babyFloretGeo, babyFloretMat);
+            const r = 0.12 + (f % 3) * 0.1;
+            const a = f * 2.2;
+            fl.position.set(Math.cos(a) * r, 0.65 + (f / 9) * 0.45, Math.sin(a) * r);
+            fl.scale.setScalar(0.75 + (f % 3) * 0.22);
+            spr.add(fl);
+          }
+          bouquetGroup.add(spr);
+        }
+
+        // Soft Ruscus foliage tucked along the collar
+        const ruscusMat = new THREE.MeshStandardMaterial({
+          color: '#34663c',
+          roughness: 0.5,
+          side: THREE.DoubleSide
+        });
+        const ruscusGeo = createCurvedPetalGeometry(0.95, 0.34);
+        for (let r = 0; r < 12; r++) {
+          const ra = (r / 12) * Math.PI * 2;
+          const rf = new THREE.Mesh(ruscusGeo, ruscusMat);
+          rf.position.set(Math.cos(ra) * 1.62, 0.9, Math.sin(ra) * 1.62);
+          rf.rotation.y = -ra + Math.PI * 0.5;
+          rf.rotation.x = 1.08;
+          bouquetGroup.add(rf);
+        }
+
+        // ============================================================
+        // 8. Pleated Dusty-Pink Wrapping Paper Cone & Satin Ribbon Bow
+        // ============================================================
+        const paperMat = new THREE.MeshStandardMaterial({
+          map: paperTexture,
+          color: '#c993a6',
+          roughness: 0.72,
+          metalness: 0.04,
+          side: THREE.DoubleSide
+        });
+
+        // Upper flared pleated cone
+        const coneGeo = new THREE.CylinderGeometry(2.35, 0.64, 3.05, 48, 12, true);
+        const conePos = coneGeo.attributes.position;
+        for (let i = 0; i < conePos.count; i++) {
+          const x = conePos.getX(i);
+          const y = conePos.getY(i);
+          const z = conePos.getZ(i);
+          const a = Math.atan2(z, x);
+          const topFactor = (y + 1.525) / 3.05;
+          const pleat = 1 + Math.sin(a * 16) * 0.048 * topFactor;
+          conePos.setXYZ(i, x * pleat, y, z * pleat);
+        }
+        coneGeo.computeVertexNormals();
+        const paperCone = new THREE.Mesh(coneGeo, paperMat);
+        paperCone.position.set(0, -0.22, 0);
+        paperCone.castShadow = true;
+        paperCone.receiveShadow = true;
+        bouquetGroup.add(paperCone);
+
+        // Lower flared paper skirt below the bow
+        const skirtGeo = new THREE.CylinderGeometry(0.62, 1.05, 1.15, 32, 6, true);
+        const skirtPos = skirtGeo.attributes.position;
+        for (let i = 0; i < skirtPos.count; i++) {
+          const x = skirtPos.getX(i);
+          const y = skirtPos.getY(i);
+          const z = skirtPos.getZ(i);
+          const a = Math.atan2(z, x);
+          const botFactor = 1 - (y + 0.575) / 1.15;
+          const pleat = 1 + Math.sin(a * 12) * 0.06 * botFactor;
+          skirtPos.setXYZ(i, x * pleat, y, z * pleat);
+        }
+        skirtGeo.computeVertexNormals();
+        const paperSkirt = new THREE.Mesh(skirtGeo, paperMat);
+        paperSkirt.position.set(0, -2.28, 0);
+        bouquetGroup.add(paperSkirt);
+
+        // Satin Ribbon Wrap & Bow
+        const ribbonMat = new THREE.MeshStandardMaterial({
+          color: '#f2dfe6',
+          roughness: 0.32,
+          metalness: 0.14
+        });
+
+        const bowGroup = new THREE.Group();
+        bowGroup.position.set(0, -1.72, 0);
+
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.085, 12, 36), ribbonMat);
+        band.rotation.x = Math.PI * 0.5;
+        bowGroup.add(band);
+
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), ribbonMat);
+        knot.scale.set(1.15, 0.88, 0.72);
+        knot.position.set(0, 0, 0.68);
+        bowGroup.add(knot);
+
+        const loopGeo = new THREE.TorusGeometry(0.28, 0.065, 10, 24);
+        const leftLoop = new THREE.Mesh(loopGeo, ribbonMat);
+        leftLoop.position.set(-0.28, 0.06, 0.64);
+        leftLoop.rotation.set(0.15, 0.25, 0.32);
+        leftLoop.scale.set(1.2, 0.78, 0.6);
+
+        const rightLoop = new THREE.Mesh(loopGeo, ribbonMat);
+        rightLoop.position.set(0.28, 0.06, 0.64);
+        rightLoop.rotation.set(0.15, -0.25, -0.32);
+        rightLoop.scale.set(1.2, 0.78, 0.6);
+        bowGroup.add(leftLoop, rightLoop);
+
+        // Ribbon tails
+        const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.025), ribbonMat);
+        tailL.position.set(-0.18, -0.34, 0.72);
+        tailL.rotation.set(-0.18, 0.1, 0.24);
+
+        const tailR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.64, 0.025), ribbonMat);
+        tailR.position.set(0.18, -0.30, 0.72);
+        tailR.rotation.set(-0.18, -0.1, -0.22);
+        bowGroup.add(tailL, tailR);
+
+        bouquetGroup.add(bowGroup);
+
+        // ============================================================
+        // 8b. Gold-Foil Arabic Calligraphy & Luxury 3D Gift Tag
+        // (Drawn SYNCHRONOUSLY right away + refreshed when fonts load)
+        // ============================================================
+        function createGoldCalligraphyTexture() {
+          const c = document.createElement('canvas');
+          c.width = 1024;
+          c.height = 512;
+          const ctx = c.getContext('2d');
+          ctx.clearRect(0, 0, c.width, c.height);
+
+          const goldGrad = ctx.createLinearGradient(140, 80, 884, 432);
+          goldGrad.addColorStop(0.0, '#c89b3c');
+          goldGrad.addColorStop(0.28, '#fce29a');
+          goldGrad.addColorStop(0.5, '#d4a64a');
+          goldGrad.addColorStop(0.76, '#fff0b8');
+          goldGrad.addColorStop(1.0, '#b5862e');
+
+          ctx.strokeStyle = goldGrad;
+          ctx.lineWidth = 3;
+          ctx.shadowColor = 'rgba(255, 224, 140, 0.55)';
+          ctx.shadowBlur = 10;
+
+          ctx.beginPath();
+          ctx.moveTo(290, 96);
+          ctx.lineTo(734, 96);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(330, 412);
+          ctx.lineTo(694, 412);
+          ctx.stroke();
+
+          const drawDiamond = (cx, cy, r) => {
+            ctx.fillStyle = goldGrad;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - r);
+            ctx.lineTo(cx + r * 1.15, cy);
+            ctx.lineTo(cx, cy + r);
+            ctx.lineTo(cx - r * 1.15, cy);
+            ctx.closePath();
+            ctx.fill();
+          };
+          drawDiamond(512, 96, 8);
+          drawDiamond(512, 412, 7);
+
+          ctx.direction = 'rtl';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = goldGrad;
+
+          ctx.font = '700 66px "Aref Ruqaa", "Amiri", Georgia, serif';
+          ctx.shadowColor = 'rgba(82, 40, 12, 0.65)';
+          ctx.shadowBlur = 12;
+          ctx.fillText('آسف يا حبيبة.. أحبكِ فوق ما يُقال', 512, 206);
+
+          ctx.font = '700 44px "Amiri", "Aref Ruqaa", Georgia, serif';
+          ctx.shadowColor = 'rgba(255, 228, 150, 0.45)';
+          ctx.shadowBlur = 8;
+          ctx.fillText('أنتِ نبض القلب وورده الذي لا يذبل', 512, 314);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = 4;
+          tex.needsUpdate = true;
+          return tex;
+        }
+
+        function createGiftTagTexture() {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 680;
+          const ctx = c.getContext('2d');
+
+          const bg = ctx.createLinearGradient(0, 0, 512, 680);
+          bg.addColorStop(0.0, '#fffaf2');
+          bg.addColorStop(0.5, '#f8eedf');
+          bg.addColorStop(1.0, '#f1e1cc');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, c.width, c.height);
+
+          const gold = ctx.createLinearGradient(0, 0, 512, 680);
+          gold.addColorStop(0.0, '#b8862b');
+          gold.addColorStop(0.5, '#f3d47c');
+          gold.addColorStop(1.0, '#9e6f1e');
+          ctx.strokeStyle = gold;
+          ctx.lineWidth = 8;
+          ctx.strokeRect(24, 24, c.width - 48, c.height - 48);
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(38, 38, c.width - 76, c.height - 76);
+
+          ctx.fillStyle = '#3a281c';
+          ctx.beginPath();
+          ctx.arc(256, 78, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = gold;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          ctx.direction = 'rtl';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#734b14';
+
+          ctx.font = '700 54px "Aref Ruqaa", "Amiri", Georgia, serif';
+          ctx.fillText('إلى حبيبة', 256, 185);
+
+          ctx.strokeStyle = gold;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(130, 240);
+          ctx.lineTo(382, 240);
+          ctx.stroke();
+
+          ctx.font = '700 38px "Amiri", serif';
+          ctx.fillStyle = '#5c3c18';
+          ctx.fillText('آسف من أعماق قلبي', 256, 330);
+          ctx.fillText('أحبكِ فوق ما يُقال', 256, 400);
+
+          ctx.font = '400 30px "Amiri", serif';
+          ctx.fillStyle = '#8b5e24';
+          ctx.fillText('أنتِ نبض القلب', 256, 488);
+          ctx.fillText('وورده الذي لا يذبل', 256, 538);
+
+          ctx.font = '400 28px "Inter", sans-serif';
+          ctx.fillStyle = '#c28b2c';
+          ctx.fillText('♥', 256, 598);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = 4;
+          tex.needsUpdate = true;
+          return tex;
+        }
+
+        const arcAngle = Math.PI * 0.62;
+        const calligraphyGeo = new THREE.CylinderGeometry(
+          1.64,
+          1.06,
+          1.12,
+          40,
+          6,
+          true,
+          -arcAngle * 0.5,
+          arcAngle
+        );
+        const calPos = calligraphyGeo.attributes.position;
+        for (let i = 0; i < calPos.count; i++) {
+          const x = calPos.getX(i);
+          const y = calPos.getY(i);
+          const z = calPos.getZ(i);
+          const a = Math.atan2(z, x);
+          const topFactor = (y + 0.56) / 1.12;
+          const rScale = 1 + Math.sin(a * 16) * 0.045 * topFactor + 0.025;
+          calPos.setXYZ(i, x * rScale, y, z * rScale);
+        }
+        calligraphyGeo.computeVertexNormals();
+
+        const calligraphyMat = new THREE.MeshStandardMaterial({
+          map: createGoldCalligraphyTexture(),
+          transparent: true,
+          opacity: 0.96,
+          metalness: 0.72,
+          roughness: 0.24,
+          emissive: '#8f651d',
+          emissiveIntensity: 0.28,
+          depthWrite: false,
+          side: THREE.FrontSide
+        });
+
+        const calligraphyMesh = new THREE.Mesh(calligraphyGeo, calligraphyMat);
+        calligraphyMesh.position.set(0.0, -0.78, 0.06);
+        calligraphyMesh.rotation.y = Math.PI;
+        bouquetGroup.add(calligraphyMesh);
+
+        // Hanging 3D gift tag tied by a thin gold cord to the satin bow
+        const tagPivot = new THREE.Group();
+        tagPivot.position.set(0.56, -1.72, 0.66);
+        tagPivot.rotation.set(-0.18, 0.34, 0.22);
+
+        const goldCordMat = new THREE.MeshStandardMaterial({
+          color: '#e5be62',
+          metalness: 0.85,
+          roughness: 0.22
+        });
+        const cordCurve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(-0.32, 0.08, -0.02),
+          new THREE.Vector3(-0.08, -0.04, 0.04),
+          new THREE.Vector3(0.0, -0.22, 0.02)
+        );
+        tagPivot.add(new THREE.Mesh(new THREE.TubeGeometry(cordCurve, 12, 0.011, 6, false), goldCordMat));
+
+        const tagCardMat = new THREE.MeshStandardMaterial({
+          color: '#fffaf0',
+          roughness: 0.55,
+          metalness: 0.08
+        });
+        const tagCardFrontMat = new THREE.MeshStandardMaterial({
+          map: createGiftTagTexture(),
+          roughness: 0.42,
+          metalness: 0.18
+        });
+
+        const tagCard = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.90, 0.024),
+          [tagCardMat, tagCardMat, tagCardMat, tagCardMat, tagCardFrontMat, tagCardMat]
+        );
+        tagCard.position.set(0.0, -0.62, 0.02);
+        tagPivot.add(tagCard);
+        bouquetGroup.add(tagPivot);
+
+        // Non-blocking background font refresh so Google Fonts sharpen the calligraphy once ready
+        try {
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+              try {
+                if (calligraphyMat.map) calligraphyMat.map.dispose();
+                calligraphyMat.map = createGoldCalligraphyTexture();
+                calligraphyMat.needsUpdate = true;
+
+                if (tagCardFrontMat.map) tagCardFrontMat.map.dispose();
+                tagCardFrontMat.map = createGiftTagTexture();
+                tagCardFrontMat.needsUpdate = true;
+              } catch (_) {}
+            }).catch(() => {});
+          }
+        } catch (_) {}
+
+        // ============================================================
+        // 9. Fluttering 3D Blue Morpho Butterfly
+        // ============================================================
+        const butterfly = new THREE.Group();
+        const wingMat = new THREE.MeshStandardMaterial({
+          color: '#3a9cff',
+          emissive: '#1e66db',
+          emissiveIntensity: 0.65,
+          roughness: 0.25,
+          metalness: 0.35,
+          side: THREE.DoubleSide
+        });
+
+        const wingShape = new THREE.Shape();
+        wingShape.moveTo(0, 0);
+        wingShape.bezierCurveTo(0.22, 0.28, 0.56, 0.22, 0.48, -0.06);
+        wingShape.bezierCurveTo(0.42, -0.22, 0.28, -0.34, 0.08, -0.26);
+        wingShape.bezierCurveTo(0.02, -0.18, 0, -0.08, 0, 0);
+        const wingGeo = new THREE.ShapeGeometry(wingShape, 16);
+
+        const leftWingPivot = new THREE.Group();
+        const leftWing = new THREE.Mesh(wingGeo, wingMat);
+        leftWing.rotation.x = -Math.PI * 0.5;
+        leftWingPivot.add(leftWing);
+        butterfly.add(leftWingPivot);
+
+        const rightWingPivot = new THREE.Group();
+        const rightWing = new THREE.Mesh(wingGeo, wingMat);
+        rightWing.rotation.x = -Math.PI * 0.5;
+        rightWing.scale.x = -1;
+        rightWingPivot.add(rightWing);
+        butterfly.add(rightWingPivot);
+
+        const bodyMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.024, 0.018, 0.28, 8),
+          new THREE.MeshStandardMaterial({ color: '#102542', roughness: 0.5 })
+        );
+        bodyMesh.rotation.x = Math.PI * 0.5;
+        butterfly.add(bodyMesh);
+
+        scene.add(butterfly);
+
+        // ============================================================
+        // 10. Floating Glowing Dust / Pollen Particles
+        // ============================================================
+        const particleCount = 110;
+        const pPositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+          pPositions[i * 3] = (Math.random() - 0.5) * 11;
+          pPositions[i * 3 + 1] = -2.2 + Math.random() * 8.5;
+          pPositions[i * 3 + 2] = (Math.random() - 0.5) * 11;
+        }
+        const pGeo = new THREE.BufferGeometry();
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+        const pMat = new THREE.PointsMaterial({
+          color: '#ffd0e6',
+          size: 0.065,
+          transparent: true,
+          opacity: 0.65,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const particles = new THREE.Points(pGeo, pMat);
+        scene.add(particles);
+
+        const bloomBursts = [];
+        function spawnBloomBurst(origin) {
+          const count = 26;
+          const positions = new Float32Array(count * 3);
+          const velocities = [];
+          for (let i = 0; i < count; i++) {
+            positions[i * 3] = origin.x;
+            positions[i * 3 + 1] = origin.y + 0.15;
+            positions[i * 3 + 2] = origin.z;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.random() * Math.PI * 0.7;
+            const speed = 0.6 + Math.random() * 1.35;
+            velocities.push(
+              new THREE.Vector3(
+                Math.sin(phi) * Math.cos(theta) * speed,
+                Math.cos(phi) * speed * 0.9 + 0.25,
+                Math.sin(phi) * Math.sin(theta) * speed
+              )
+            );
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+          const mat = new THREE.PointsMaterial({
+            color: '#ffdfee',
+            size: 0.095,
+            transparent: true,
+            opacity: 0.95,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          const points = new THREE.Points(geo, mat);
+          bouquetGroup.add(points);
+          bloomBursts.push({ points, velocities, age: 0, maxAge: 1.5 });
+        }
+
+        // Golden + blush-pink sparkle burst emitted in world space when a lily is tapped
+        function spawnSparkleBurst(worldOrigin) {
+          const count = 34;
+          const positions = new Float32Array(count * 3);
+          const colors = new Float32Array(count * 3);
+          const velocities = [];
+          const gold = new THREE.Color('#ffd97a');
+          const blush = new THREE.Color('#ff9ec8');
+          const tmp = new THREE.Color();
+
+          for (let i = 0; i < count; i++) {
+            positions[i * 3] = worldOrigin.x;
+            positions[i * 3 + 1] = worldOrigin.y + 0.18;
+            positions[i * 3 + 2] = worldOrigin.z;
+            tmp.copy(i % 2 === 0 ? gold : blush);
+            colors[i * 3] = tmp.r;
+            colors[i * 3 + 1] = tmp.g;
+            colors[i * 3 + 2] = tmp.b;
+
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.random() * Math.PI * 0.78;
+            const speed = 0.75 + Math.random() * 1.65;
+            velocities.push(
+              new THREE.Vector3(
+                Math.sin(phi) * Math.cos(theta) * speed,
+                Math.cos(phi) * speed * 1.05 + 0.3,
+                Math.sin(phi) * Math.sin(theta) * speed
+              )
+            );
+          }
+
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+          geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+          const mat = new THREE.PointsMaterial({
+            size: 0.13,
+            vertexColors: true,
+            transparent: true,
+            opacity: 1.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          const points = new THREE.Points(geo, mat);
+          scene.add(points);
+          bloomBursts.push({ points, velocities, age: 0, maxAge: 1.55, isWorld: true });
+        }
+
+        // Smart Tap vs Drag Raycasting (won't interfere with 360° OrbitControls)
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+        let downX = 0;
+        let downY = 0;
+        let downTime = 0;
+
+        canvas.addEventListener('pointerdown', (e) => {
+          downX = e.clientX;
+          downY = e.clientY;
+          downTime = performance.now();
+        }, { passive: true });
+
+        canvas.addEventListener('pointerup', (e) => {
+          const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+          const elapsed = performance.now() - downTime;
+          if (dist >= 10 || elapsed >= 350) return;
+
+          const rect = canvas.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(lilyHitMeshes, false);
+          if (hits.length > 0 && typeof hits[0].object.userData.lilyIdx === 'number') {
+            showSecretForLily(hits[0].object.userData.lilyIdx);
+          } else {
+            hideSecretCard();
+          }
+        });
+
+        const butterflyGoalPos = new THREE.Vector3();
+        const butterflyLookPos = new THREE.Vector3();
+
+        // ============================================================
+        // 11. Main Animation Loop (Starts Immediately & Synchronously)
+        // ============================================================
+        function updateScene(dt) {
+          if (isPlaying) {
+            timeline += dt;
+            ambientTime += dt;
+          }
+
+          if (!introCancelled) {
+            const rawT = clamp(timeline / INTRO_DURATION, 0, 1);
+            const easedT = easeInOutQuint(rawT);
+            const inv = 1 - easedT;
+
+            camera.position.set(
+              inv * inv * INTRO_START_POS.x + 2 * inv * easedT * INTRO_MID_POS.x + easedT * easedT * INTRO_END_POS.x,
+              inv * inv * INTRO_START_POS.y + 2 * inv * easedT * INTRO_MID_POS.y + easedT * easedT * INTRO_END_POS.y,
+              inv * inv * INTRO_START_POS.z + 2 * inv * easedT * INTRO_MID_POS.z + easedT * easedT * INTRO_END_POS.z
+            );
+            controls.target.set(
+              inv * inv * INTRO_START_TARGET.x + 2 * inv * easedT * INTRO_MID_TARGET.x + easedT * easedT * INTRO_END_TARGET.x,
+              inv * inv * INTRO_START_TARGET.y + 2 * inv * easedT * INTRO_MID_TARGET.y + easedT * easedT * INTRO_END_TARGET.y,
+              inv * inv * INTRO_START_TARGET.z + 2 * inv * easedT * INTRO_MID_TARGET.z + easedT * easedT * INTRO_END_TARGET.z
+            );
+
+            if (rawT >= 1.0) introCancelled = true;
+          }
+
+          if (msgOverlay) {
+            msgOverlay.classList.toggle('visible', timeline > 2.8);
+          }
+
+          if (tapHint) {
+            const showHint = !hasTappedAnyLily && timeline > INTRO_DURATION + 0.5 && !(secretCard && secretCard.classList.contains('visible'));
+            tapHint.classList.toggle('visible', showHint);
+          }
+
+          for (let i = 0; i < lilyAnimators.length; i++) {
+            const item = lilyAnimators[i];
+            const rawP = clamp((timeline - item.startTime) / LILY_OPEN_DURATION, 0, 1);
+            if (rawP > 0.04 && !item.burstFired && isPlaying) {
+              item.burstFired = true;
+              spawnBloomBurst(item.worldPos);
+            }
+            const openEased = easeOutBackSoft(rawP);
+            for (let j = 0; j < item.petalPivots.length; j++) {
+              const pp = item.petalPivots[j];
+              pp.mesh.rotation.x = pp.closedX + (pp.openX - pp.closedX) * openEased;
+            }
+            item.lily.rotation.x = item.baseRotX + Math.sin(ambientTime * 1.1 + item.idx) * 0.025;
+            item.lily.rotation.z = item.baseRotZ + Math.cos(ambientTime * 0.9 + item.idx) * 0.025;
+
+            // Gentle bounce scale & emissive center glow when tapped (~1.5s)
+            if (item.isPulsing) {
+              item.pulseAge += dt;
+              const pt = item.pulseAge / 1.5;
+              if (pt >= 1) {
+                item.isPulsing = false;
+                item.lily.scale.setScalar(item.baseScale);
+                item.lilyPetalMat.emissiveIntensity = 0.0;
+                item.lilyAntherMat.emissiveIntensity = 0.55;
+              } else {
+                const wave = Math.sin(pt * Math.PI);
+                const bounce = 1 + wave * 0.14 * Math.cos(pt * Math.PI * 2.5);
+                item.lily.scale.setScalar(item.baseScale * bounce);
+                item.lilyPetalMat.emissiveIntensity = wave * 0.42;
+                item.lilyAntherMat.emissiveIntensity = 0.55 + wave * 1.15;
+              }
+            }
+          }
+
+          for (let b = bloomBursts.length - 1; b >= 0; b--) {
+            const burst = bloomBursts[b];
+            if (isPlaying || burst.isWorld) burst.age += dt;
+            const life = burst.age / burst.maxAge;
+            if (life >= 1) {
+              (burst.isWorld ? scene : bouquetGroup).remove(burst.points);
+              burst.points.geometry.dispose();
+              burst.points.material.dispose();
+              bloomBursts.splice(b, 1);
+              continue;
+            }
+            const posAttr = burst.points.geometry.attributes.position;
+            for (let k = 0; k < burst.velocities.length; k++) {
+              const v = burst.velocities[k];
+              posAttr.setXYZ(
+                k,
+                posAttr.getX(k) + v.x * dt * (1 - life * 0.65),
+                posAttr.getY(k) + v.y * dt * (1 - life * 0.65),
+                posAttr.getZ(k) + v.z * dt * (1 - life * 0.65)
+              );
+            }
+            posAttr.needsUpdate = true;
+            burst.points.material.opacity = (1 - life) * 0.92;
+          }
+
+          bouquetGroup.rotation.y = Math.sin(ambientTime * 0.28) * 0.08;
+          calligraphyMat.emissiveIntensity = 0.24 + Math.sin(ambientTime * 1.8) * 0.12;
+          tagPivot.rotation.z = 0.22 + Math.sin(ambientTime * 1.4) * 0.045;
+          tagPivot.rotation.x = -0.18 + Math.cos(ambientTime * 1.1) * 0.025;
+
+          const bt = ambientTime * 0.72;
+          if (butterflyTargetLilyIdx !== null && butterflyTargetTimer > 0) {
+            butterflyTargetTimer -= dt;
+            const targetItem = lilyAnimators[butterflyTargetLilyIdx];
+            if (targetItem) {
+              targetItem.lily.getWorldPosition(butterflyLookPos);
+              butterflyGoalPos.set(
+                butterflyLookPos.x + Math.cos(ambientTime * 2.4) * 0.68,
+                butterflyLookPos.y + 0.78 + Math.sin(ambientTime * 3.1) * 0.18,
+                butterflyLookPos.z + Math.sin(ambientTime * 2.4) * 0.68
+              );
+              butterfly.position.lerp(butterflyGoalPos, Math.min(1, dt * 3.2));
+              butterfly.rotation.y = -(ambientTime * 2.4) + Math.PI * 0.5;
+            }
+            if (butterflyTargetTimer <= 0) butterflyTargetLilyIdx = null;
+          } else {
+            butterflyGoalPos.set(
+              Math.cos(bt) * 2.55,
+              3.45 + Math.sin(ambientTime * 2.1) * 0.28,
+              Math.sin(bt) * 2.05
+            );
+            butterfly.position.lerp(butterflyGoalPos, Math.min(1, dt * 2.0));
+            butterfly.rotation.y = -bt + Math.PI * 0.5;
+          }
+          const flap = Math.sin(ambientTime * 13.5) * 0.85;
+          leftWingPivot.rotation.z = 0.22 + flap;
+          rightWingPivot.rotation.z = -(0.22 + flap);
+
+          particles.rotation.y = ambientTime * 0.03;
+          controls.update();
+        }
+
+        function animate(now) {
+          requestAnimationFrame(animate);
+          const dt = Math.min((now - lastTime) / 1000, 0.05);
+          lastTime = now;
+          updateScene(dt);
+          renderer.render(scene, camera);
+        }
+
+        // ============================================================
+        // 12. Responsive Resize & Controls
+        // ============================================================
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const btnPlay = document.getElementById('btn-play');
+        const btnReplay = document.getElementById('btn-replay');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const labelPlay = document.getElementById('label-play');
+
+        btnPlay.addEventListener('click', () => {
+          isPlaying = !isPlaying;
+          iconPause.classList.toggle('hidden', !isPlaying);
+          iconPlay.classList.toggle('hidden', isPlaying);
+          labelPlay.textContent = isPlaying ? 'Pause' : 'Play';
+        });
+
+        btnReplay.addEventListener('click', () => {
+          timeline = 0;
+          introCancelled = false;
+          isPlaying = true;
+          iconPause.classList.remove('hidden');
+          iconPlay.classList.add('hidden');
+          labelPlay.textContent = 'Pause';
+          lilyAnimators.forEach((item) => {
+            item.burstFired = false;
+          });
+          camera.position.copy(INTRO_START_POS);
+          controls.target.copy(INTRO_START_TARGET);
+          controls.update();
+        });
+
+        // Start animation loop immediately
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
+      } catch (err) {
+        showFallbackError(err && err.message ? err.message : 'Unable to initialize 3D scene.');
+      }
+    })();
+  </script>
+</body>
+</html>
